@@ -13,6 +13,7 @@ class EquationParseError(ValueError):
 
 
 _FUNCTIONS: dict[str, Callable[..., Any]] = {
+    "Abs": sp.Abs,
     "abs": sp.Abs,
     "acos": sp.acos,
     "asin": sp.asin,

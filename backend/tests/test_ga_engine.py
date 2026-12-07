@@ -44,6 +44,12 @@ class EquationParserTests(unittest.TestCase):
         self.assertTrue(np.isinf(residuals[0]))
         self.assertEqual(residuals[1], 2.0)
 
+    def test_parses_normalized_abs_equation(self) -> None:
+        parsed = parse_equation("abs(2*x - 6) = 4")
+        reparsed = parse_equation(parsed.normalized_equation)
+
+        np.testing.assert_allclose(reparsed.evaluate(np.array([[1.0], [5.0]])), [0.0, 0.0])
+
 
 class GASolverTests(unittest.TestCase):
     def test_format_solution_prefers_integer_when_it_meets_tolerance(self) -> None:
