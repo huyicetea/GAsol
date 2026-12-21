@@ -50,6 +50,50 @@ class EquationParserTests(unittest.TestCase):
 
         np.testing.assert_allclose(reparsed.evaluate(np.array([[1.0], [5.0]])), [0.0, 0.0])
 
+    def test_operator_precedence_associativity_and_unary_power(self) -> None:
+        # -x^2 = -(x^2), (-x)^2 = x^2, 2^3^2 = 2^(3^2) = 512, 2^-3 = 0.125
+        eq_neg_sq = parse_equation("-x^2 + (-y)**2 + 2^3^2 * 0 + 2^-3")
+        residuals = eq_neg_sq.evaluate(np.array([[3.0, -3.0]]))
+        np.testing.assert_allclose(residuals, [-9.0 + 9.0 + 0.125])
+
+        reparsed = parse_equation(eq_neg_sq.normalized_equation)
+        np.testing.assert_allclose(reparsed.evaluate(np.array([[3.0, -3.0]])), residuals)
+
+    def test_supports_constants_scientific_notation_and_all_math_functions(self) -> None:
+        eq = parse_equation(
+            "sin(pi/2) + ln(E) + log(100, 10) + ceil(1.2) + floor(1.8) + .5 + 1e-3*x = 7.5"
+        )
+        np.testing.assert_allclose(eq.evaluate(np.array([[1000.0]])), [1.0])
+
+        reparsed = parse_equation(eq.normalized_equation)
+        np.testing.assert_allclose(reparsed.evaluate(np.array([[1000.0]])), [1.0])
+
+    def test_rejects_malformed_numbers_brackets_and_excessive_complexity(self) -> None:
+        invalid_cases = (
+            "   ",
+            "x = ",
+            " = x",
+            "1.2.3 + x = 0",
+            "1e + x = 0",
+            "1e+ * x = 0",
+            "2x = 4",
+            "(x + 1 = 0",
+            "x + 1) = 0",
+            "() + x = 0",
+            "sin() + x = 0",
+            "sin(x,) = 0",
+            "x // 2 = 1",
+            "True + x = 1",
+            "1e500 * x = 1",
+            "(" * 80 + "x" + ")" * 80,
+            " + ".join(["x"] * 100),
+        )
+        for equation in invalid_cases:
+            with self.subTest(equation=equation):
+                with self.assertRaises(EquationParseError):
+                    parse_equation(equation)
+
+
 
 class GASolverTests(unittest.TestCase):
     def test_format_solution_prefers_integer_when_it_meets_tolerance(self) -> None:
